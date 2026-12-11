@@ -68,11 +68,14 @@ void hmac(const char *alg, const uint8_t *key, int key_len, const uint8_t *input
 
 int main(void)
 {
-    const char *alg = "SHA-256";
+    const char *alg = "SM3";
     const uint8_t key[64] = {0};
-    const uint8_t input[64*1024] = {0};
+    const uint8_t input[65*1024] = {0};
     uint8_t mac[EVP_MAX_MD_SIZE];
     size_t out_len = sizeof(mac);
+
+    memset(key, 0xFF, 64);
+    memset(input, 0xFF, sizeof(input));
 
     hmac(alg, key, sizeof(key), input, sizeof(input), mac, &out_len);
 
