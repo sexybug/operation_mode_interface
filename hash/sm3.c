@@ -16,7 +16,8 @@ static const uint32_t T1 = 0x7A879D8A;
  */
 static inline uint32_t rotl32(uint32_t X, int n)
 {
-    return (X << n) | (X >> (32 - n));
+    n &= 31;
+    return (n == 0) ? X : ((X << n) | (X >> (32 - n)));
 }
 
 static inline uint32_t FF0(uint32_t X, uint32_t Y, uint32_t Z)

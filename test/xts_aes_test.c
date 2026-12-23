@@ -3,6 +3,7 @@
 #include <openssl/err.h>
 #include <stdio.h>
 #include <string.h>
+#include "test.h"
 
 void hex_to_bin(const char *hex, size_t len, unsigned char *bin) {
     for (size_t i = 0; i < len / 2; i++) {

@@ -103,6 +103,10 @@ static void SUBK(block_f_ptr enc, int b, const uint8_t *K, uint8_t *K1, uint8_t 
  */
 void cmac(block_f_ptr enc, int b, const uint8_t *K, const uint8_t *M, int Mlen, uint8_t *T)
 {
+    if (enc == NULL || K == NULL || T == NULL || Mlen < 0 || (b != 8 && b != 16) || (Mlen > 0 && M == NULL))
+    {
+        return;
+    }
     uint8_t K1[16], K2[16], C[16], Mn[16];
     int n;
     // 1.

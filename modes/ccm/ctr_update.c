@@ -37,6 +37,7 @@ void ctr_init(CTR_CTX *ctx, cipher_f cipher, const uint8_t *key, int key_len, co
     memcpy(ctx->key, key, key_len);
     memcpy(ctx->ctr, ctr, block_len);
     ctx->block_len = block_len;
+    ctx->ctr_len = block_len;
     ctx->total_len = 0;
 }
 
@@ -66,7 +67,7 @@ void ctr_update(CTR_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *
 
             ctx->cipher(ctx->key, ctx->ctr, T);
             XOR(out, T, ctx->in_buf, block_len);
-            ctr_increase(ctx->ctr, block_len);
+            ctr_increase(ctx->ctr + block_len - ctx->ctr_len, ctx->ctr_len);
 
             in += copy_len;
             in_len -= copy_len;
@@ -78,7 +79,7 @@ void ctr_update(CTR_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *
     {
         ctx->cipher(ctx->key, ctx->ctr, T);
         XOR(out, T, in, block_len);
-        ctr_increase(ctx->ctr, block_len);
+        ctr_increase(ctx->ctr + block_len - ctx->ctr_len, ctx->ctr_len);
 
         in += block_len;
         in_len -= block_len;
@@ -102,7 +103,7 @@ void ctr_final(CTR_CTX *ctx, uint8_t *out, int *out_len)
     {
         ctx->cipher(ctx->key, ctx->ctr, T);
         XOR(out, T, ctx->in_buf, rest_len);
-        ctr_increase(ctx->ctr, block_len);
+        ctr_increase(ctx->ctr + block_len - ctx->ctr_len, ctx->ctr_len);
         *out_len += rest_len;
     }
 }

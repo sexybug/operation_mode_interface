@@ -36,15 +36,16 @@ static void ctr_increase(uint8_t *ctr, int ctr_len)
 
 int ccm_init(CCM_CTX *ctx, cipher_f cipher, CCM_ENC_DEC_MODE enc_dec, const uint8_t *key, uint8_t key_len, const uint8_t *nonce, uint8_t nonce_len, uint64_t AData_len, uint64_t message_len, uint8_t tag_len)
 {
-    if (nonce_len < 7 || nonce_len > 13)
+    if (ctx == NULL || cipher == NULL || key == NULL || nonce == NULL || key_len == 0 || key_len > 48 || nonce_len < 7 || nonce_len > 13)
     {
         return -1;
     }
-    if (tag_len < 4 || tag_len > 16 || tag_len & 1)
+    if (tag_len < 4 || tag_len > 16 || (tag_len & 1) != 0)
     {
         return -1;
     }
     uint64_t q = 15 - nonce_len;
+
     if ((q < 8) && (message_len >= ((uint64_t)1 << (q * 8))))
     {
         return -1;
@@ -97,14 +98,19 @@ int ccm_init(CCM_CTX *ctx, cipher_f cipher, CCM_ENC_DEC_MODE enc_dec, const uint
     // S0
     cipher(key, Ctr, ctx->S0);
 
-    ctr_increase(Ctr, 16);
+    ctr_increase(Ctr + 1 + nonce_len, (int)q);
     ctr_init(&(ctx->ctr), cipher, key, key_len, Ctr, 16);
+    ctx->ctr.ctr_len = (int)q;
 
     return 1;
 }
 
 void ccm_updateAData(CCM_CTX *ctx, const uint8_t *AData, int len, bool is_last)
 {
+    if (ctx == NULL || len < 0)
+    {
+        return;
+    }
     if (len > 0)
     {
         cbc_mac_update(&(ctx->cbc_mac), AData, len);
@@ -119,6 +125,10 @@ void ccm_updateAData(CCM_CTX *ctx, const uint8_t *AData, int len, bool is_last)
 
 void ccm_update(CCM_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *out_len)
 {
+    if (ctx == NULL || out_len == NULL || in_len < 0)
+    {
+        return;
+    }
     if (in_len <= 0)
     {
         *out_len = 0;
@@ -138,6 +148,10 @@ void ccm_update(CCM_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *
 
 void ccm_final(CCM_CTX *ctx, uint8_t *out, int *out_len, uint8_t *tag)
 {
+    if (ctx == NULL || out_len == NULL || tag == NULL)
+    {
+        return;
+    }
     ctr_final(&(ctx->ctr), out, out_len);
 
     if ((ctx->enc_dec == CCM_DECRYPT) && (*out_len > 0))

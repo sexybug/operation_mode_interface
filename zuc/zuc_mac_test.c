@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include <gmssl/zuc.h>
+#include "../GmSSL-3.2.0-win64/include/gmssl/zuc.h"
 
 #include "../test/test.h"
 

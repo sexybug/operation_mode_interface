@@ -29,6 +29,13 @@ static int check_key_length(int key_len)
         return 0;
     }
 }
+static int check_feedback_length(int feedback_bit_num, int block_bits)
+{
+    return (feedback_bit_num == 1) ||
+           ((feedback_bit_num >= 8) && (feedback_bit_num % 8 == 0) &&
+            (feedback_bit_num <= block_bits));
+}
+
 
 cc_status_t aes_ecb_enc(const uint8_t *key, int key_len, const uint8_t *in, int in_len, uint8_t *out)
 {
@@ -37,7 +44,7 @@ cc_status_t aes_ecb_enc(const uint8_t *key, int key_len, const uint8_t *in, int 
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -65,7 +72,7 @@ cc_status_t aes_ecb_dec(const uint8_t *key, int key_len, const uint8_t *in, int 
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -93,7 +100,7 @@ cc_status_t aes_cbc_enc(const uint8_t *key, int key_len, const uint8_t iv[16], c
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -121,7 +128,7 @@ cc_status_t aes_cbc_dec(const uint8_t *key, int key_len, const uint8_t iv[16], c
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -149,7 +156,7 @@ cc_status_t aes_cfb_enc(int feedback_bit_num, const uint8_t *key, int key_len, c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num, BLOCK_SIZE * 8))
     {
         return CC_LENGTH_ERROR;
     }
@@ -177,7 +184,7 @@ cc_status_t aes_cfb_dec(int feedback_bit_num, const uint8_t *key, int key_len, c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num, BLOCK_SIZE * 8))
     {
         return CC_LENGTH_ERROR;
     }
@@ -205,7 +212,7 @@ cc_status_t aes_ofb_enc(int feedback_bit_num, const uint8_t *key, int key_len, c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num, BLOCK_SIZE * 8))
     {
         return CC_LENGTH_ERROR;
     }
@@ -233,7 +240,7 @@ cc_status_t aes_ofb_dec(int feedback_bit_num, const uint8_t *key, int key_len, c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num, BLOCK_SIZE * 8))
     {
         return CC_LENGTH_ERROR;
     }
@@ -261,7 +268,7 @@ cc_status_t aes_ctr_enc(const uint8_t *key, int key_len, const uint8_t iv[16], c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_len == 0)
+    if (in_len <= 0)
     {
         return CC_LENGTH_ERROR;
     }
@@ -289,7 +296,7 @@ cc_status_t aes_ctr_dec(const uint8_t *key, int key_len, const uint8_t iv[16], c
         return CC_LENGTH_ERROR;
     }
 
-    if (in_len == 0)
+    if (in_len <= 0)
     {
         return CC_LENGTH_ERROR;
     }
@@ -427,7 +434,7 @@ cc_status_t aes_bc_enc(const uint8_t *key, int key_len, const uint8_t iv[16], co
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -455,7 +462,7 @@ cc_status_t aes_bc_dec(const uint8_t *key, int key_len, const uint8_t iv[16], co
         return CC_LENGTH_ERROR;
     }
 
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -478,11 +485,14 @@ cc_status_t aes_bc_dec(const uint8_t *key, int key_len, const uint8_t iv[16], co
 
 cc_status_t aes_cbc_mac(const uint8_t *key, int key_len, const uint8_t *in, int in_len, uint8_t mac[16])
 {
-    if (in_len == 0)
+    if (!check_key_length(key_len))
     {
         return CC_LENGTH_ERROR;
     }
-
+    if (in_len < 0)
+    {
+        return CC_LENGTH_ERROR;
+    }
     if (key_len == 16)
     {
         cbc_mac(aes128_enc, BLOCK_SIZE, key, in, in_len, mac);
@@ -495,12 +505,19 @@ cc_status_t aes_cbc_mac(const uint8_t *key, int key_len, const uint8_t *in, int 
     {
         cbc_mac(aes256_enc, BLOCK_SIZE, key, in, in_len, mac);
     }
-
     return CC_SUCCESS;
 }
 
 cc_status_t aes_cmac(const uint8_t *key, int key_len, const uint8_t *in, int in_len, uint8_t mac[16])
 {
+    if (!check_key_length(key_len))
+    {
+        return CC_LENGTH_ERROR;
+    }
+    if (in_len < 0)
+    {
+        return CC_LENGTH_ERROR;
+    }
     if (key_len == 16)
     {
         cmac(aes128_enc, BLOCK_SIZE, key, in, in_len, mac);
@@ -513,7 +530,6 @@ cc_status_t aes_cmac(const uint8_t *key, int key_len, const uint8_t *in, int in_
     {
         cmac(aes256_enc, BLOCK_SIZE, key, in, in_len, mac);
     }
-
     return CC_SUCCESS;
 }
 

@@ -19,6 +19,10 @@ static void XOR(const uint8_t *X, const uint8_t *Y, int len, uint8_t *Z)
 
 void cbc_mac(block_f_ptr enc, int n, const uint8_t *K, const uint8_t *D, int len, uint8_t *C)
 {
+    if (enc == NULL || K == NULL || C == NULL || len < 0 || n <= 0 || n > 16 || (len > 0 && D == NULL))
+    {
+        return;
+    }
     uint8_t Opre[16], Ebuf[16];
     
     memset(Opre, 0, n);

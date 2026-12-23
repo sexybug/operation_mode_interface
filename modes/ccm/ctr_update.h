@@ -13,6 +13,7 @@ typedef struct
     uint8_t ctr[16];
     uint8_t in_buf[16];
     int block_len;   // 算法分组长度
+    int ctr_len;     // 计数器递增字节数
     cipher_f cipher; // 加密算法函数
     int total_len;   // 输入总长度
 } __align4 CTR_CTX;

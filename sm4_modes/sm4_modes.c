@@ -19,9 +19,16 @@
 /* block size in bytes */
 #define BLOCK_SIZE 16
 
+static int check_feedback_length(int feedback_bit_num)
+{
+    return (feedback_bit_num == 1) ||
+           ((feedback_bit_num >= 8) && (feedback_bit_num % 8 == 0) &&
+            (feedback_bit_num <= BLOCK_SIZE * 8));
+}
+
 cc_status_t sm4_ecb_enc(const uint8_t key[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -33,7 +40,7 @@ cc_status_t sm4_ecb_enc(const uint8_t key[16], const uint8_t *in, int in_len, ui
 
 cc_status_t sm4_ecb_dec(const uint8_t key[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -45,7 +52,7 @@ cc_status_t sm4_ecb_dec(const uint8_t key[16], const uint8_t *in, int in_len, ui
 
 cc_status_t sm4_cbc_enc(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -57,7 +64,7 @@ cc_status_t sm4_cbc_enc(const uint8_t key[16], const uint8_t iv[16], const uint8
 
 cc_status_t sm4_cbc_dec(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -69,7 +76,7 @@ cc_status_t sm4_cbc_dec(const uint8_t key[16], const uint8_t iv[16], const uint8
 
 cc_status_t sm4_cfb_enc(int feedback_bit_num, const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_bit_len, uint8_t *out)
 {
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num))
     {
         return CC_LENGTH_ERROR;
     }
@@ -81,7 +88,7 @@ cc_status_t sm4_cfb_enc(int feedback_bit_num, const uint8_t key[16], const uint8
 
 cc_status_t sm4_cfb_dec(int feedback_bit_num, const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_bit_len, uint8_t *out)
 {
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num))
     {
         return CC_LENGTH_ERROR;
     }
@@ -93,7 +100,7 @@ cc_status_t sm4_cfb_dec(int feedback_bit_num, const uint8_t key[16], const uint8
 
 cc_status_t sm4_ofb_enc(int feedback_bit_num, const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_bit_len, uint8_t *out)
 {
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num))
     {
         return CC_LENGTH_ERROR;
     }
@@ -105,7 +112,7 @@ cc_status_t sm4_ofb_enc(int feedback_bit_num, const uint8_t key[16], const uint8
 
 cc_status_t sm4_ofb_dec(int feedback_bit_num, const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_bit_len, uint8_t *out)
 {
-    if (in_bit_len == 0)
+    if (in_bit_len <= 0 || ((feedback_bit_num != 1) && (in_bit_len % 8 != 0)) || !check_feedback_length(feedback_bit_num))
     {
         return CC_LENGTH_ERROR;
     }
@@ -117,7 +124,7 @@ cc_status_t sm4_ofb_dec(int feedback_bit_num, const uint8_t key[16], const uint8
 
 cc_status_t sm4_ctr_enc(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if (in_len == 0)
+    if (in_len <= 0)
     {
         return CC_LENGTH_ERROR;
     }
@@ -129,7 +136,7 @@ cc_status_t sm4_ctr_enc(const uint8_t key[16], const uint8_t iv[16], const uint8
 
 cc_status_t sm4_ctr_dec(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if (in_len == 0)
+    if (in_len <= 0)
     {
         return CC_LENGTH_ERROR;
     }
@@ -187,7 +194,7 @@ cc_status_t sm4_hctr_dec(const uint8_t K1[16], const uint8_t K2[16], const uint8
 
 cc_status_t sm4_bc_enc(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -199,7 +206,7 @@ cc_status_t sm4_bc_enc(const uint8_t key[16], const uint8_t iv[16], const uint8_
 
 cc_status_t sm4_bc_dec(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -211,7 +218,7 @@ cc_status_t sm4_bc_dec(const uint8_t key[16], const uint8_t iv[16], const uint8_
 
 cc_status_t sm4_ofbnlf_enc(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -223,7 +230,7 @@ cc_status_t sm4_ofbnlf_enc(const uint8_t key[16], const uint8_t iv[16], const ui
 
 cc_status_t sm4_ofbnlf_dec(const uint8_t key[16], const uint8_t iv[16], const uint8_t *in, int in_len, uint8_t *out)
 {
-    if ((in_len == 0) || (in_len % BLOCK_SIZE != 0))
+    if ((in_len <= 0) || (in_len % BLOCK_SIZE != 0))
     {
         return CC_LENGTH_ERROR;
     }
@@ -235,20 +242,21 @@ cc_status_t sm4_ofbnlf_dec(const uint8_t key[16], const uint8_t iv[16], const ui
 
 cc_status_t sm4_cbc_mac(const uint8_t key[16], const uint8_t *in, int in_len, uint8_t mac[16])
 {
-    if (in_len == 0)
+    if (in_len < 0)
     {
         return CC_LENGTH_ERROR;
     }
-
     cbc_mac(sm4_enc, BLOCK_SIZE, key, in, in_len, mac);
-
     return CC_SUCCESS;
 }
 
 cc_status_t sm4_cmac(const uint8_t key[16], const uint8_t *in, int in_len, uint8_t mac[16])
 {
+    if (in_len < 0)
+    {
+        return CC_LENGTH_ERROR;
+    }
     cmac(sm4_enc, BLOCK_SIZE, key, in, in_len, mac);
-
     return CC_SUCCESS;
 }
 

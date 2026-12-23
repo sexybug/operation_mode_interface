@@ -48,7 +48,8 @@ static const uint32_t CK[32] = {0x00070e15, 0x1c232a31, 0x383f464d, 0x545b6269,
  */
 static inline uint32_t rotl32(uint32_t X, int n)
 {
-    return (X << n) | (X >> (32 - n));
+    n &= 31;
+    return (n == 0) ? X : ((X << n) | (X >> (32 - n)));
 }
 #define LEFTROTATE32(X, n) (((X) << (n)) | ((X) >> (32 - (n))))
 

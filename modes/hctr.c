@@ -1,5 +1,6 @@
 #include "hctr.h"
 #include <string.h>
+#include <stddef.h>
 #include "ctr.h"
 
 /**
@@ -84,70 +85,94 @@ static void GF2_128_Multiply(const uint8_t *U, const uint8_t *V, uint8_t *W)
 }
 
 /**
- * @brief 整数转字节数组，大端存储
- *
- * @param X 整数
- * @param n 数组长度 (in bytes)
- * @param Y 字节数组
+ * @brief 整数转字节数组，大端存储，最多处理 128 位
  */
+static void u128_to_u8(uint64_t hi, uint64_t lo, uint8_t Y[16])
+{
+    for (int i = 15; i >= 8; i--)
+    {
+        Y[i] = (uint8_t)(lo & 0xFF);
+        lo >>= 8;
+    }
+    for (int i = 7; i >= 0; i--)
+    {
+        Y[i] = (uint8_t)(hi & 0xFF);
+        hi >>= 8;
+    }
+}
+
 static void int_to_uint8(int X, int n, uint8_t *Y)
 {
-    for (int i = n - 1; i >= 0; i--)
+    u128_to_u8(0, (uint64_t)(uint32_t)X, Y);
+    if (n < 16)
     {
-        Y[i] = X & 0xFF;
-        X = X >> 8;
+        memmove(Y + 16 - n, Y, (size_t)n);
     }
 }
 
 /**
- * @brief 泛杂凑函数
+ * @brief 泛杂凑函数，直接按 16 字节块处理 M，不分配与消息等长缓冲区。
  *
- * @param K
- * @param M
- * @param len M length (in bytes)
- * @param h 输出
+ * M 的逻辑内容为 P[n..len-1] || TW。通过输入参数提供 M 由两段组成，
+ * 以避免构造完整消息副本。
  */
-static void HASH(const uint8_t *K, const uint8_t *M, int len, uint8_t *h)
+static void hctr_hash(const uint8_t *K, const uint8_t *body, int body_len,
+                      const uint8_t *tweak, int n, uint8_t h[16])
 {
-    int n = 16;
     uint8_t Ki[16], Mi[16], HT[16], H[16];
+    uint64_t len = (uint64_t)body_len + (uint64_t)n;
+    uint64_t bit_len = len * 8;
 
-    int bitlen = len * 8;
-    int_to_uint8(bitlen, n, Mi);
+    u128_to_u8(0, bit_len, Mi);
     GF2_128_Multiply(Mi, K, H);
 
-    int m = (len + n - 1) / n;
-    int d = len % n;
-    if (d == 0)
-    {
-        memcpy(Mi, M + n * (m - 1), n);
-    }
-    else
-    {
-        memcpy(Mi, M + n * (m - 1), d);
-        memset(Mi + d, 0, n - d);
-    }
-    // Ki=K^2
-    GF2_128_Multiply(K, K, Ki);
-    GF2_128_Multiply(Mi, Ki, HT);
-    XOR(H, HT, n, H);
+    int block_count = (int)((len + 15) / 16);
+    int total = (int)len;
 
-    for (int i = m - 2; i >= 0; i--)
+    GF2_128_Multiply(K, K, Ki);
+    for (int i = block_count - 1; i >= 0; i--)
     {
+        int offset = i * 16;
+        int take = total - offset;
+        if (take > 16)
+        {
+            take = 16;
+        }
+        memset(Mi, 0, 16);
+
+        int body_take = 0;
+        if (offset < body_len)
+        {
+            body_take = body_len - offset;
+            if (body_take > take)
+            {
+                body_take = take;
+            }
+            memcpy(Mi, body + offset, body_take);
+        }
+        if (take > body_take)
+        {
+            int tweak_start = (offset + body_take) - body_len;
+            memcpy(Mi + body_take, tweak + tweak_start, take - body_take);
+        }
+
+        GF2_128_Multiply(Mi, Ki, HT);
+        XOR(H, HT, 16, H);
         GF2_128_Multiply(Ki, K, Ki);
-        GF2_128_Multiply(M + n * i, Ki, HT);
-        XOR(H, HT, n, H);
     }
     memcpy(h, H, 16);
 }
 
 void hctr_enc(block_f_ptr enc, int n, const uint8_t *K1, const uint8_t *K2, const uint8_t *TW, const uint8_t *P, int len, uint8_t *C)
 {
-    uint8_t M[1024], H[16], Z1[16], Z2[16], T[16];
+    uint8_t H[16], Z1[16], Z2[16], T[16];
 
-    memcpy(M, P + n, len - n);
-    memcpy(M + len - n, TW, n);
-    HASH(K2, M, len, H);
+    if (enc == NULL || K1 == NULL || K2 == NULL || TW == NULL || P == NULL || C == NULL || len < n || n <= 0 || n > 16)
+    {
+        return;
+    }
+
+    hctr_hash(K2, P + n, len - n, TW, n, H);
 
     XOR(P, H, n, Z1);
     enc(K1, Z1, Z2);
@@ -160,7 +185,7 @@ void hctr_enc(block_f_ptr enc, int n, const uint8_t *K1, const uint8_t *K2, cons
         XOR(T, Z2, n, T);
         ctr_enc(enc, n, K1, T, P + i * n, n, C + i * n);
     }
-	int rest = len % n;
+    int rest = len % n;
     if (rest != 0)
     {
         int_to_uint8(whole_block, n, T);
@@ -168,19 +193,20 @@ void hctr_enc(block_f_ptr enc, int n, const uint8_t *K1, const uint8_t *K2, cons
         XOR(T, Z2, n, T);
         ctr_enc(enc, n, K1, T, P + whole_block * n, rest, C + whole_block * n);
     }
-    memcpy(M, C + n, len - n);
-    memcpy(M + len - n, TW, n);
-    HASH(K2, M, len, H);
+    hctr_hash(K2, C + n, len - n, TW, n, H);
     XOR(Z2, H, n, C);
 }
 
 void hctr_dec(block_f_ptr enc, block_f_ptr dec, int n, const uint8_t *K1, const uint8_t *K2, const uint8_t *TW, const uint8_t *C, int len, uint8_t *P)
 {
-    uint8_t M[1024], H[16], Z1[16], Z2[16], T[16];
+    uint8_t H[16], Z1[16], Z2[16], T[16];
 
-    memcpy(M, C + n, len - n);
-    memcpy(M + len - n, TW, n);
-    HASH(K2, M, len, H);
+    if (enc == NULL || dec == NULL || K1 == NULL || K2 == NULL || TW == NULL || C == NULL || P == NULL || len < n || n <= 0 || n > 16)
+    {
+        return;
+    }
+
+    hctr_hash(K2, C + n, len - n, TW, n, H);
 
     XOR(C, H, n, Z2);
     dec(K1, Z2, Z1);
@@ -201,8 +227,6 @@ void hctr_dec(block_f_ptr enc, block_f_ptr dec, int n, const uint8_t *K1, const 
         XOR(T, Z2, n, T);
         ctr_dec(enc, n, K1, T, C + whole_block * n, rest, P + whole_block * n);
     }
-    memcpy(M, P + n, len - n);
-    memcpy(M + len - n, TW, n);
-    HASH(K2, M, len, H);
+    hctr_hash(K2, P + n, len - n, TW, n, H);
     XOR(Z1, H, n, P);
 }

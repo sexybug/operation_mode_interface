@@ -103,7 +103,7 @@ static void cfb_enc_fb1(block_f_ptr enc, int n, const uint8_t *K, const uint8_t 
             left_move_n_bit(FB, n * 8, 1, FB);
             FB[n - 1] = FB[n - 1] | ((temp & 0x0100) >> 8);
         }
-        C[i] = (temp >> 8) << (8 - rest_bit);
+        C[i] = (uint8_t)((temp >> 8) << (8 - rest_bit));
     }
 }
 // CFB反馈1bit解密
@@ -141,8 +141,17 @@ static void cfb_dec_fb1(block_f_ptr enc, int n, const uint8_t *K, const uint8_t 
     }
 }
 
+static int feedback_bit_num_valid(int n, int k)
+{
+    return (n > 0) && ((k == 1) || ((k >= 8) && (k % 8 == 0) && (k <= n * 8)));
+}
+
 void cfb_enc(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV, const uint8_t *P, int bit_len, uint8_t *C)
 {
+    if (enc == NULL || K == NULL || IV == NULL || P == NULL || C == NULL || !feedback_bit_num_valid(n, k) || bit_len <= 0 || (k != 1 && (bit_len % 8) != 0))
+    {
+        return;
+    }
     if (k == 1)
     {
         cfb_enc_fb1(enc, n, K, IV, P, bit_len, C);
@@ -150,18 +159,17 @@ void cfb_enc(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV,
     }
     uint8_t Y[16], FB[16];
     int fb_byte_num = k / 8;
-    int i = 1, q = bit_len / k, rest_byte_len = (bit_len % k) / 8;
+    int q = bit_len / k;
     memcpy(FB, IV, n);
-    while (i <= q)
+    for (int i = 0; i < q; i++)
     {
         enc(K, FB, Y);
         XOR(P, Y, fb_byte_num, C);
         update_FB(FB, n, C, fb_byte_num);
-
         P += fb_byte_num;
         C += fb_byte_num;
-        i++;
     }
+    int rest_byte_len = (bit_len % k) / 8;
     if (rest_byte_len != 0)
     {
         enc(K, FB, Y);
@@ -171,6 +179,10 @@ void cfb_enc(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV,
 
 void cfb_dec(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV, const uint8_t *C, int bit_len, uint8_t *P)
 {
+    if (enc == NULL || K == NULL || IV == NULL || P == NULL || C == NULL || !feedback_bit_num_valid(n, k) || bit_len <= 0 || (k != 1 && (bit_len % 8) != 0))
+    {
+        return;
+    }
     if (k == 1)
     {
         cfb_dec_fb1(enc, n, K, IV, C, bit_len, P);
@@ -178,18 +190,17 @@ void cfb_dec(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV,
     }
     uint8_t Y[16], FB[16];
     int fb_byte_num = k / 8;
-    int i = 1, q = bit_len / k, rest_byte_len = (bit_len % k) / 8;
+    int q = bit_len / k;
     memcpy(FB, IV, n);
-    while (i <= q)
+    for (int i = 0; i < q; i++)
     {
         enc(K, FB, Y);
         XOR(C, Y, fb_byte_num, P);
         update_FB(FB, n, C, fb_byte_num);
-
         C += fb_byte_num;
         P += fb_byte_num;
-        i++;
     }
+    int rest_byte_len = (bit_len % k) / 8;
     if (rest_byte_len != 0)
     {
         enc(K, FB, Y);

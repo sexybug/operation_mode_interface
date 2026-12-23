@@ -3,6 +3,7 @@
 #define _XTS_IEEE_H_
 
 #include <stdint.h>
+#include <stddef.h>
 #include "../common.h"
 
 // XTS IEEE Std 1619-2018

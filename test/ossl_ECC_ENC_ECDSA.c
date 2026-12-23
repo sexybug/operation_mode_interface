@@ -327,8 +327,6 @@ void test_ECDSA()
     BN_free(priv_key_bn);
     BN_free(pub_key_x_bn);
     BN_free(pub_key_y_bn);
-    BN_free(std_r_bn);
-    BN_free(std_s_bn);
     EC_KEY_free(eckey);
     ECDSA_SIG_free(ecdsa_sig);
     BN_CTX_free(bn_ctx);

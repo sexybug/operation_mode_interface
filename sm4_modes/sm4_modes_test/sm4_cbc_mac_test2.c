@@ -13,7 +13,7 @@ int main(int argc, char **argv)
                          "30C81C46A35CE411E5FBC1191A0A52EF"
                          "F69F2445DF4F9B17AD2B417BE66C3710";
 
-    uint8_t C_str[] = "D9D6E7E4CE6A50A4E1743577FFD22F20";
+    uint8_t C_str[] = "39085B7004BFE2674C9ECB53F4B8CA22";
 
     uint8_t K[16], IV[16], P[64], C[64], enc_out[64], dec_out[64];
     HexString2Hex(K_str, 16, K);
@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     HexString2Hex(C_str, 16, C);
 
     // 测试
-    sm4_cbc_mac(K, P, 1, enc_out);
+    sm4_cbc_mac(K, P, 64, enc_out);
 
     printf("cbc_mac:\n");
     dump_mem(enc_out, 16);

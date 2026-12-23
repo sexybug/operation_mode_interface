@@ -3,7 +3,7 @@
 #include <string.h>
 #include "sha0.h"
 
-#define ROL(x, n) ((x << n) | (x >> (32 - n)))
+#define ROL(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
 
 void sha0_transform(uint32_t state[5], const uint8_t buffer[64])
 {
@@ -12,7 +12,7 @@ void sha0_transform(uint32_t state[5], const uint8_t buffer[64])
 
     for (i = 0; i < 16; i++)
     {
-        w[i] = (buffer[i * 4] << 24) | (buffer[i * 4 + 1] << 16) | (buffer[i * 4 + 2] << 8) | (buffer[i * 4 + 3]);
+        w[i] = ((uint32_t)buffer[i * 4] << 24) | ((uint32_t)buffer[i * 4 + 1] << 16) | ((uint32_t)buffer[i * 4 + 2] << 8) | ((uint32_t)buffer[i * 4 + 3]);
     }
     for (i = 16; i < 80; i++)
     {
