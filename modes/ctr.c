@@ -40,7 +40,7 @@ void ctr_enc(block_f_ptr enc, int n, const uint8_t *K, const uint8_t *IV, const 
 {
     uint8_t T[16],Y[16];
 
-    memcpy(T, IV, 16);
+    memcpy(T, IV, n);
     int i = 1;
     while (i <= len / n)
     {
