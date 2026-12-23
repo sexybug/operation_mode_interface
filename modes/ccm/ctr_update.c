@@ -56,7 +56,7 @@ void ctr_update(CTR_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *
     {
         if ((buf_len + in_len) < block_len)
         {
-            memcpy(ctx->in_buf, in, in_len);
+            memcpy(ctx->in_buf + buf_len, in, in_len);
             return;
         }
         else
