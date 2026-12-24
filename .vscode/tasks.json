@@ -30,8 +30,7 @@
                 "$gcc"
             ],
             "group": {
-                "kind": "build",
-                "isDefault": true
+                "kind": "build"
             },
             "detail": "编译当前核心算法、工作模式或哈希测试。"
         },
