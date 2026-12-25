@@ -36,7 +36,9 @@ static void ctr_increase(uint8_t *ctr, int ctr_len)
 
 int ccm_init(CCM_CTX *ctx, cipher_f cipher, CCM_ENC_DEC_MODE enc_dec, const uint8_t *key, uint8_t key_len, const uint8_t *nonce, uint8_t nonce_len, uint64_t AData_len, uint64_t message_len, uint8_t tag_len)
 {
-    if (ctx == NULL || cipher == NULL || key == NULL || nonce == NULL || key_len == 0 || key_len > 48 || nonce_len < 7 || nonce_len > 13)
+    if (ctx == NULL || cipher == NULL || key == NULL || nonce == NULL ||
+        key_len == 0 || key_len > 48 || nonce_len < 7 || nonce_len > 13 ||
+        enc_dec < CCM_ENCRYPT || enc_dec > CCM_DECRYPT)
     {
         return -1;
     }
@@ -46,7 +48,17 @@ int ccm_init(CCM_CTX *ctx, cipher_f cipher, CCM_ENC_DEC_MODE enc_dec, const uint
     }
     uint64_t q = 15 - nonce_len;
 
-    if ((q < 8) && (message_len >= ((uint64_t)1 << (q * 8))))
+    if (q < 8)
+    {
+        uint64_t limit = (uint64_t)1 << (q * 8);
+        if (message_len >= limit)
+        {
+            return -1;
+        }
+    }
+    /* IEEE 802.1Q / NIST SP 800-38C bounds: the encoded AAD length
+     * must fit in the largest supported field (10 octets). */
+    if (AData_len > 0xFEFFFFFFFFULL)
     {
         return -1;
     }
@@ -107,7 +119,7 @@ int ccm_init(CCM_CTX *ctx, cipher_f cipher, CCM_ENC_DEC_MODE enc_dec, const uint
 
 void ccm_updateAData(CCM_CTX *ctx, const uint8_t *AData, int len, bool is_last)
 {
-    if (ctx == NULL || len < 0)
+    if (ctx == NULL || len < 0 || (len > 0 && AData == NULL))
     {
         return;
     }
@@ -125,13 +137,17 @@ void ccm_updateAData(CCM_CTX *ctx, const uint8_t *AData, int len, bool is_last)
 
 void ccm_update(CCM_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *out_len)
 {
-    if (ctx == NULL || out_len == NULL || in_len < 0)
+    if (out_len == NULL)
     {
         return;
     }
-    if (in_len <= 0)
+    *out_len = 0;
+    if (ctx == NULL || in_len < 0 || (in_len > 0 && (in == NULL || out == NULL)))
     {
-        *out_len = 0;
+        return;
+    }
+    if (in_len == 0)
+    {
         return;
     }
     if (ctx->enc_dec == CCM_ENCRYPT)
@@ -148,11 +164,20 @@ void ccm_update(CCM_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *
 
 void ccm_final(CCM_CTX *ctx, uint8_t *out, int *out_len, uint8_t *tag)
 {
-    if (ctx == NULL || out_len == NULL || tag == NULL)
+    if (ctx == NULL || out_len == NULL || tag == NULL ||
+        ctx->ctr.block_len <= 0 || ctx->ctr.block_len > 16 ||
+        (out == NULL && ((ctx->ctr.total_len % ctx->ctr.block_len) != 0)))
     {
         return;
     }
-    ctr_final(&(ctx->ctr), out, out_len);
+    if (out != NULL)
+    {
+        ctr_final(&(ctx->ctr), out, out_len);
+    }
+    else
+    {
+        *out_len = 0;
+    }
 
     if ((ctx->enc_dec == CCM_DECRYPT) && (*out_len > 0))
     {

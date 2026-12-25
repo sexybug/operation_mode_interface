@@ -1,4 +1,4 @@
-#include "xts.h"
+#include "xts_gb.h"
 #include <string.h>
 
 //XTS GB/T 17964-2021
@@ -88,6 +88,11 @@ void xts_gb_enc(block_f_ptr enc, const uint8_t *K1, const uint8_t *K2, const uin
 {
     uint8_t ETW[16], alpha[16], T[16], X[16], Y[16], Z[16], Cq[16];
 
+    if (enc == NULL || K1 == NULL || K2 == NULL || TW == NULL || P == NULL || C == NULL || len < 16)
+    {
+        return;
+    }
+
     enc(K2, TW, ETW);
     int i = 1;
     while (i <= len / 16)
@@ -127,6 +132,11 @@ void xts_gb_enc(block_f_ptr enc, const uint8_t *K1, const uint8_t *K2, const uin
 void xts_gb_dec(block_f_ptr enc, block_f_ptr dec, const uint8_t *K1, const uint8_t *K2, const uint8_t *TW, const uint8_t *C, int len, uint8_t *P)
 {
     uint8_t ETW[16], alpha[16], T[16], X[16], Y[16], Z[16];
+
+    if (enc == NULL || dec == NULL || K1 == NULL || K2 == NULL || TW == NULL || C == NULL || P == NULL || len < 16)
+    {
+        return;
+    }
 
     int i = 1;
     int q = (len + 16 - 1) / 16;

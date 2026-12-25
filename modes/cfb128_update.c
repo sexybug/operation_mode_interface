@@ -1,6 +1,7 @@
 
 #include "cfb128_update.h"
 #include <string.h>
+#include <stddef.h>
 
 /**
  * @brief Z = X XOR Y
@@ -42,7 +43,9 @@ void cfb128_update(CFB128_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out,
         return;
     }
     *out_len = 0;
-    if (in_len <= 0 || ctx == NULL || ctx->block_len <= 0 || ctx->block_len > 16)
+    if (ctx == NULL || in_len <= 0 || in_len > __INT_MAX__ ||
+        (in == NULL || out == NULL) || ctx->cipher == NULL ||
+        ctx->block_len <= 0 || ctx->block_len > 16)
     {
         return;
     }
@@ -104,7 +107,8 @@ void cfb128_final(CFB128_CTX *ctx, uint8_t *out, int *out_len)
 {
     __align4 uint8_t T[16];
 
-    if (out_len == NULL || ctx == NULL || ctx->block_len <= 0 || ctx->block_len > 16)
+    if (out_len == NULL || ctx == NULL || ctx->cipher == NULL ||
+        ctx->block_len <= 0 || ctx->block_len > 16)
     {
         return;
     }
@@ -113,6 +117,10 @@ void cfb128_final(CFB128_CTX *ctx, uint8_t *out, int *out_len)
     int rest_len = ctx->total_len % block_len;
     if (rest_len > 0)
     {
+        if (out == NULL)
+        {
+            return;
+        }
         ctx->cipher(ctx->key, ctx->iv, T);
         XOR(out, T, ctx->in_buf, rest_len);
         *out_len += rest_len;

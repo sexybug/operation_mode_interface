@@ -331,7 +331,9 @@ static inline void u64_2_u8(uint64_t X, uint8_t *Y)
 void gcm_init(GCM_CTX *ctx, cipher_f cipher, GCM_ENC_DEC_MODE enc_dec,
               const uint8_t *K, int K_len, const uint8_t *IV, int IV_len, int TAG_len)
 {
-    if (ctx == NULL || cipher == NULL || K == NULL || IV == NULL || K_len <= 0 || K_len > 48 || IV_len <= 0 || (TAG_len < 4) || (TAG_len > 16))
+    if (ctx == NULL || cipher == NULL || K == NULL || IV == NULL ||
+        K_len <= 0 || K_len > 48 || IV_len <= 0 || TAG_len < 4 ||
+        TAG_len > 16 || enc_dec < GCM_ENCRYPT || enc_dec > GCM_DECRYPT)
     {
         return;
     }
@@ -403,7 +405,12 @@ void gcm_updateAAD(GCM_CTX *ctx, const uint8_t *AAD, int AAD_len, bool is_last)
 
 void gcm_update(GCM_CTX *ctx, const uint8_t *in, int in_len, uint8_t *out, int *out_len)
 {
-    if (ctx == NULL || out_len == NULL || in_len < 0 || (in_len > 0 && in == NULL))
+    if (out_len == NULL)
+    {
+        return;
+    }
+    *out_len = 0;
+    if (ctx == NULL || in_len < 0 || (in_len > 0 && (in == NULL || out == NULL)))
     {
         return;
     }
@@ -448,11 +455,19 @@ static void gcm_retrieve_tag(GCM_CTX *ctx, uint8_t *tag, int tag_len)
 
 void gcm_final(GCM_CTX *ctx, uint8_t *out, int *out_len, uint8_t *Tag)
 {
-    if (ctx == NULL || out_len == NULL || Tag == NULL)
+    if (ctx == NULL || out_len == NULL || Tag == NULL ||
+        (out == NULL && (ctx->gctr.total_len % 16) != 0))
     {
         return;
     }
-    gctr_final(&(ctx->gctr), out, out_len);
+    if (out != NULL)
+    {
+        gctr_final(&(ctx->gctr), out, out_len);
+    }
+    else
+    {
+        *out_len = 0;
+    }
 
     if (ctx->enc_dec == GCM_ENCRYPT)
     {

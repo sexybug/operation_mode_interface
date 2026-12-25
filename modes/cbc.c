@@ -1,6 +1,7 @@
 
 #include "cbc.h"
 #include <string.h>
+#include <stddef.h>
 
 /**
  * @brief 异或 Z = X ^ Y
@@ -31,6 +32,11 @@ static void XOR(const uint8_t *X, const uint8_t *Y, int len, uint8_t *Z)
  */
 void cbc_enc(block_f_ptr enc, int n, const uint8_t *K, const uint8_t *IV, const uint8_t *P, int len, uint8_t *C)
 {
+    if (enc == NULL || K == NULL || IV == NULL || P == NULL || C == NULL ||
+        len <= 0 || n <= 0 || n > 16 || (len % n) != 0)
+    {
+        return;
+    }
     uint8_t iv_buf[16];
 
     memcpy(iv_buf, IV, n);
@@ -60,6 +66,11 @@ void cbc_enc(block_f_ptr enc, int n, const uint8_t *K, const uint8_t *IV, const 
  */
 void cbc_dec(block_f_ptr dec, int n, const uint8_t *K, const uint8_t *IV, const uint8_t *C, int len, uint8_t *P)
 {
+    if (dec == NULL || K == NULL || IV == NULL || C == NULL || P == NULL ||
+        len <= 0 || n <= 0 || n > 16 || (len % n) != 0)
+    {
+        return;
+    }
     uint8_t iv_buf[16];
 
     memcpy(iv_buf, IV, n);

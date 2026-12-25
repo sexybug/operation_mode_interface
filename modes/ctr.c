@@ -38,6 +38,11 @@ static void increase(uint8_t *T, int len)
 
 void ctr_enc(block_f_ptr enc, int n, const uint8_t *K, const uint8_t *IV, const uint8_t *P, int len, uint8_t *C)
 {
+    if (enc == NULL || K == NULL || IV == NULL || P == NULL || C == NULL ||
+        len <= 0 || n <= 0 || n > 16)
+    {
+        return;
+    }
     uint8_t T[16],Y[16];
 
     memcpy(T, IV, n);

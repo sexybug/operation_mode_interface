@@ -78,7 +78,7 @@ static void ofb_enc_fb1(block_f_ptr enc, int n, const uint8_t *K, const uint8_t 
 
 static int feedback_bit_num_valid(int n, int k)
 {
-    return (n > 0) && ((k == 1) || ((k >= 8) && (k % 8 == 0) && (k <= n * 8)));
+    return (n > 0) && (n <= 16) && ((k == 1) || ((k >= 8) && (k % 8 == 0) && (k <= n * 8)));
 }
 
 void ofb_enc(block_f_ptr enc, int n, int k, const uint8_t *K, const uint8_t *IV, const uint8_t *P, int bit_len, uint8_t *C)

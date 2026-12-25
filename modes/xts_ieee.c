@@ -43,7 +43,7 @@ int xts_ieee_enc(block_f_ptr enc, const uint8_t *key1, const uint8_t *key2, cons
     size_t nblocks, i;
     gf128_t a;
 
-    if (inlen < 16)
+    if (enc == NULL || key1 == NULL || key2 == NULL || tweak == NULL || in == NULL || out == NULL || inlen < 16)
     {
         return -1;
     }
@@ -75,6 +75,9 @@ int xts_ieee_enc(block_f_ptr enc, const uint8_t *key1, const uint8_t *key2, cons
     }
     else
     {
+        uint8_t tail[16];
+        size_t tail_len = inlen % 16;
+        memcpy(tail, in + 16, tail_len);
         gmssl_memxor(block, in, T, 16);
         enc(key1, block, block);
         gmssl_memxor(block, block, T, 16);
@@ -83,11 +86,8 @@ int xts_ieee_enc(block_f_ptr enc, const uint8_t *key1, const uint8_t *key2, cons
         gf128_mul_by_2(a, a);
         memcpy(T, a, 16);
 
-        in += 16;
-        inlen -= 16;
-
-        memcpy(out + 16, block, inlen);
-        memcpy(block, in, inlen);
+        memcpy(out + 16, block, tail_len);
+        memcpy(block, tail, tail_len);
 
         gmssl_memxor(block, block, T, 16);
         enc(key1, block, block);
@@ -105,7 +105,7 @@ int xts_ieee_dec(block_f_ptr enc, block_f_ptr dec, const uint8_t *key1, const ui
     size_t nblocks, i;
     gf128_t a;
 
-    if (inlen < 16)
+    if (enc == NULL || dec == NULL || key1 == NULL || key2 == NULL || tweak == NULL || in == NULL || out == NULL || inlen < 16)
     {
         return -1;
     }
@@ -138,6 +138,9 @@ int xts_ieee_dec(block_f_ptr enc, block_f_ptr dec, const uint8_t *key1, const ui
     else
     {
         uint8_t T1[16];
+        uint8_t tail[16];
+        size_t tail_len = inlen % 16;
+        memcpy(tail, in + 16, tail_len);
 
         memcpy(a, T, 16);
         gf128_mul_by_2(a, a);
@@ -147,11 +150,8 @@ int xts_ieee_dec(block_f_ptr enc, block_f_ptr dec, const uint8_t *key1, const ui
         dec(key1, block, block);
         gmssl_memxor(block, block, T1, 16);
 
-        in += 16;
-        inlen -= 16;
-
-        memcpy(out + 16, block, inlen);
-        memcpy(block, in, inlen);
+        memcpy(out + 16, block, tail_len);
+        memcpy(block, tail, tail_len);
 
         gmssl_memxor(block, block, T, 16);
         dec(key1, block, block);

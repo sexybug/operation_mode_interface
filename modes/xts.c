@@ -88,6 +88,11 @@ void xts_enc(block_f_ptr enc, int n, const uint8_t *K1, const uint8_t *K2, const
 {
     uint8_t ETW[16], alpha[16], T[16], X[16], Y[16], Z[16], Cq[16];
 
+    if (enc == NULL || K1 == NULL || K2 == NULL || TW == NULL || P == NULL || C == NULL || len < n || n <= 0 || n > 16)
+    {
+        return;
+    }
+
     enc(K2, TW, ETW);
     int i = 1;
     while (i <= len / n)
@@ -127,6 +132,11 @@ void xts_enc(block_f_ptr enc, int n, const uint8_t *K1, const uint8_t *K2, const
 void xts_dec(block_f_ptr enc, block_f_ptr dec, int n, const uint8_t *K1, const uint8_t *K2, const uint8_t *TW, const uint8_t *C, int len, uint8_t *P)
 {
     uint8_t ETW[16], alpha[16], T[16], X[16], Y[16], Z[16];
+
+    if (enc == NULL || dec == NULL || K1 == NULL || K2 == NULL || TW == NULL || C == NULL || P == NULL || len < n || n <= 0 || n > 16)
+    {
+        return;
+    }
 
     int i = 1;
     int q = (len + n - 1) / n;
